@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>¿Quién se comió la torta del Chavo?</title>
+<style>
+/* ===== Tema "Chavo del 8" ===== */
+:root{
+  --chavo-green:#2e7d32;        /* verde barril */
+  --chavo-yellow:#facc15;       /* amarillo gorra */
+  --chavo-red:#ef4444;          /* rojo tirantes */
+  --chavo-brown:#8b5e34;        /* madera barril */
+  --bg:#0f172a;                 /* base oscuro */
+  --bg2:#111827;
+  --text:#e5e7eb;--muted:#cbd5e1;
+  --panel:rgba(255,255,255,.08);
+  --radius:18px;--gap:18px;--shadow:0 10px 36px rgba(0,0,0,.35);
+}
+
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+body{margin:0;color:var(--text);background:
+  radial-gradient(900px 600px at -10% -10%, rgba(46,125,50,.18), transparent 55%),
+  radial-gradient(800px 500px at 110% -5%, rgba(250,204,21,.18), transparent 55%),
+  linear-gradient(180deg,var(--bg2),var(--bg));}
+
+/* Encabezado temático */
+header{position:relative;text-align:center;padding:34px 16px 26px}
+header:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.65;background:
+  repeating-linear-gradient(90deg, rgba(46,125,50,.22) 0 24px, rgba(250,204,21,.18) 24px 48px, rgba(239,68,68,.18) 48px 72px)}
+header h1{margin:0 0 6px;font-size:clamp(26px,3.2vw,42px);letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:15px}
+.header-badge{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:8px 12px;border-radius:999px;margin-top:10px}
+.header-badge .barrel{width:18px;height:18px;border-radius:50%;background:conic-gradient(from 0deg,var(--chavo-brown),#5d3b1f 40%,var(--chavo-brown) 80%);box-shadow:inset 0 0 0 3px #5d3b1f, inset 0 0 0 6px #a07446}
+
+/* Layout principal */
+main{max-width:1240px;margin:0 auto;padding:0 20px 44px;display:grid;grid-template-columns:1.7fr 1fr;gap:var(--gap)}
+@media(max-width:1024px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+
+/* Intro con marco barril */
+#intro{max-width:1000px;margin:22px auto;background:rgba(255,255,255,.07);border-radius:var(--radius);padding:18px 20px;position:relative}
+#intro:before{content:"";position:absolute;inset:0;border-radius:var(--radius);padding:1px;background:linear-gradient(90deg,var(--chavo-brown),#a96f3d,var(--chavo-brown));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#intro h2{margin:0 0 8px}
+
+/* Tablero y pistas (zona principal) */
+#tablero{display:flex;flex-direction:column;gap:var(--gap);min-height:580px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+label{font-size:13px;color:var(--muted)}
+select{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.10);color:var(--text);border:1px solid rgba(255,255,255,.22);outline:none}
+select:focus{box-shadow:0 0 0 3px rgba(250,204,21,.35);border-color:rgba(250,204,21,.65)}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;font-weight:700;color:#0b1220;background:linear-gradient(180deg,#fde68a,var(--chavo-yellow));box-shadow:0 10px 20px rgba(250,204,21,.28)}
+button:hover{filter:brightness(1.05)}
+button.ghost{background:rgba(255,255,255,.14);color:var(--text);border:1px solid rgba(255,255,255,.18);box-shadow:none}
+
+/* Selector dinámico */
+#pistaSelectors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--gap)}
+@media(max-width:760px){#pistaSelectors{grid-template-columns:1fr}}
+#pistaSelectors [data-kind]{display:none}
+#pistaSelectors [data-kind].active{display:block}
+
+/* Lista de pistas con acentos por tipo */
+#pistas{flex:1;overflow:auto;max-height:380px;padding:10px;background:rgba(255,255,255,.05);border-radius:14px}
+.clue{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-left:6px solid var(--chavo-brown);margin:0 0 12px;padding:12px 14px;border-radius:12px;line-height:1.5;animation:fadeIn .5s ease}
+.clue .lead{font-weight:700}
+.clue .note{margin-top:6px;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:flex-start}
+.clue .note:before{content:"🧩"}
+.clue.clue-sus{border-left-color:var(--chavo-red)}
+.clue.clue-loc{border-left-color:var(--chavo-green)}
+.clue.clue-obj{border-left-color:var(--chavo-yellow)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Acusar */
+#acusarSection{display:none;margin-top:18px}
+#resultado{white-space:pre-line}
+
+/* Historia final al lado, fija */
+aside.card{position:sticky;top:14px;height:fit-content}
+
+/* Chips leyenda */
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.legend .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18)}
+.legend .sus{border-left:6px solid var(--chavo-red);padding-left:8px}
+.legend .loc{border-left:6px solid var(--chavo-green);padding-left:8px}
+.legend .obj{border-left:6px solid var(--chavo-yellow);padding-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>¿Quién se comió la torta del Chavo?</h1>
+  <div class="sub">Una mini aventura de deducción en la vecindad</div>
+  <div class="header-badge"><span class="barrel"></span><span>Modo Barril activado</span></div>
+</header>
+<section id="intro" class="card">
+  <h2>Contexto</h2>
+  <p>El Chavo dejó su nueva torta de jamón sobre una mesa del <strong>patio principal</strong>. Cuando regresó, otra vez… ¡la torta había desaparecido! Todos niegan haberla tocado, pero el olor a jamón se siente por toda la vecindad. Entre miradas cómplices y objetos sospechosos, deberás descubrir quién se la comió, dónde y qué lo delata.</p>
+</section>
+<main>
+  <section id="tablero" class="card">
+    <h2>Tablero de investigación</h2>
+    <div class="legend">
+      <div class="chip sus">👤 Sospechoso</div>
+      <div class="chip loc">📍 Locación</div>
+      <div class="chip obj">🧪 Evidencia</div>
+    </div>
+
+    <div class="controls">
+      <div style="display:flex;align-items:center;gap:8px">
+        <label for="qTipo">Tipo de pista:</label>
+        <select id="qTipo">
+          <option value="sus">👤 Sospechoso</option>
+          <option value="loc">📍 Locación</option>
+          <option value="obj">🧪 Evidencia</option>
+        </select>
+      </div>
+      <span class="muted">Solo una pista por turno (5 en total)</span>
+    </div>
+
+    <div id="pistaSelectors">
+      <div data-kind="sus"><label>Elegir sospechoso</label><select id="qSus"></select></div>
+      <div data-kind="loc"><label>Elegir locación</label><select id="qLoc"></select></div>
+      <div data-kind="obj"><label>Elegir evidencia</label><select id="qObj"></select></div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button id="btnPista">Pedir pista</button>
+      <button class="ghost" id="btnReiniciar">Nueva partida</button>
+      <span id="infoRestantes" class="muted">Intentos restantes: 5</span>
+    </div>
+
+    <div id="pistas"></div>
+
+    <div id="acusarSection" class="card">
+      <h3>Fase final: acusar</h3>
+      <p class="muted">Tras tus cinco pistas, elige quién fue, dónde y con qué evidencia.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)">
+        <div><label>Sospechoso</label><select id="aSus"></select></div>
+        <div><label>Locación</label><select id="aLoc"></select></div>
+        <div><label>Evidencia</label><select id="aObj"></select></div>
+        <div style="display:flex;align-items:end;gap:10px"><button id="btnAcusar">Acusar ahora</button></div>
+      </div>
+      <div id="resultado" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h3>Historia final</h3>
+    <div id="finalTxt" class="muted">Aquí aparecerá el desenlace cuando aciertes o termines la partida.</div>
+  </aside>
+</main>
+
+<script>
+const SOSPECHOSOS=["Quico","La Chilindrina","Don Ramón","La Popis","Ñoño"];
+const LOCACIONES=["Patio principal","Casa de Don Ramón","Segundo patio","Barril del Chavo","Escalera del segundo piso"];
+const OBJETOS=["Servilleta manchada","Plato roto","Bolsa de papel","Vaso de leche","Tenedor"];
+let secreto,intentos, historialPistas=[];
+
+const pick=(arr)=>arr[Math.floor(Math.random()*arr.length)];
+
+function fillSelect(id,arr){const el=document.getElementById(id);el.innerHTML='';arr.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v;el.appendChild(o);});}
+function sortear(){
+  secreto={cIdx:Math.floor(Math.random()*5),lIdx:Math.floor(Math.random()*5),oIdx:Math.floor(Math.random()*5)};
+  intentos=5; historialPistas=[];
+  document.getElementById('infoRestantes').textContent='Intentos restantes: '+intentos;
+  document.getElementById('pistas').innerHTML='<div class="muted">Empieza pidiendo tu primera pista...</div>';
+  document.getElementById('acusarSection').style.display='none';
+  document.getElementById('resultado').innerHTML='';
+  document.getElementById('finalTxt').textContent='Aquí aparecerá el desenlace cuando aciertes o termines la partida.';
+}
+
+function narrativaSospechoso(idx){
+  const s=SOSPECHOSOS[idx];
+  const esCulpable = idx===secreto.cIdx;
+  if(esCulpable){
+    const mat=[
+      `${s} evita tu mirada y acomoda la camisa como ocultando migas. Juran que salió de <strong>${LOCACIONES[secreto.lIdx]}</strong> con prisa.`,
+      `A ${s} se le escapa un aroma a jamón; dice que es del almuerzo. Dicen que rondó <strong>${LOCACIONES[secreto.lIdx]}</strong>.`,
+      `${s} insiste en que “solo pasó”, pero una servilleta asoma en su bolsillo. Venía de <strong>${LOCACIONES[secreto.lIdx]}</strong>.`
+    ];
+    return pick(mat);
+  } else {
+    const mat=[
+      `${s} mantiene la calma y se ofrece a ayudar; jura haber estado en <strong>${pick(LOCACIONES)}</strong>.`,
+      `Parece que ${s} no oculta nada: responde rápido y su ropa está impecable. No pisó <strong>${LOCACIONES[secreto.lIdx]}</strong>.`,
+      `${s} dice que vio a alguien correr, pero no distingue quién. Asegura estar lejos del alboroto.`
+    ];
+    return pick(mat);
+  }
+}
+
+function narrativaLocacion(idx){
+  const l=LOCACIONES[idx];
+  const esLugar = idx===secreto.lIdx;
+  if(esLugar){
+    const mat=[
+      `En <strong>${l}</strong> hay migas frescas y sombra de mayonesa. Todo huele a jamón.`,
+      `Exploras <strong>${l}</strong> y descubres marcas en una mesa; alguien comió con prisa.`,
+      `En <strong>${l}</strong> un rastro reciente apunta hacia otra zona de la vecindad.`
+    ];
+    return pick(mat);
+  } else {
+    const mat=[
+      `Revisas <strong>${l}</strong> y hallas polvo y pasos antiguos. Nada convincente.`,
+      `En <strong>${l}</strong> todo parece en orden; si pasó algo, fue en otra parte.`,
+      `Te asomas por <strong>${l}</strong>, pero no hay olores ni señales frescas.`
+    ];
+    return pick(mat);
+  }
+}
+
+function narrativaObjeto(idx){
+  const o=OBJETOS[idx];
+  const esObj = idx===secreto.oIdx;
+  if(esObj){
+    const mat=[
+      `Aparece una <strong>${o}</strong> con restos de pan y grasa; parece usada hace minutos en ${LOCACIONES[secreto.lIdx]}.`,
+      `Una <strong>${o}</strong> surge detrás de una maceta. Tiene una mancha rosada inconfundible.`,
+      `La <strong>${o}</strong> está fuera de lugar; parece haber acompañado la última mordida.`
+    ];
+    return pick(mat);
+  } else {
+    const mat=[
+      `Examinas una <strong>${o}</strong>, pero no muestra uso reciente. Pista vieja.`,
+      `La <strong>${o}</strong> está limpia y sin olor; probablemente es un despiste.`,
+      `Ves una <strong>${o}</strong>, pero no encaja con el resto por ahora.`
+    ];
+    return pick(mat);
+  }
+}
+
+function conectarConAnteriores(actual){
+  if(historialPistas.length===0) return '';
+  if(Math.random()<0.45) return '';
+  const prev = pick(historialPistas);
+  let nota='';
+  if(actual.tipo==='sus' && prev.tipo==='loc'){
+    nota = `Hay quien asegura que lo vieron rondar <em>${prev.lName}</em> poco antes.`;
+  } else if(actual.tipo==='obj' && prev.tipo==='sus'){
+    nota = `Esto coincide con lo que <em>${prev.sName}</em> dijo hace un momento.`;
+  } else if(actual.tipo==='loc' && prev.tipo==='obj'){
+    nota = `No muy lejos apareció <em>${prev.oName}</em>; quizá alguien la dejó al huir.`;
+  } else if(actual.tipo==='sus' && prev.tipo==='obj'){
+    nota = `Vieron a <em>${actual.sName||'el sospechoso'}</em> cerca de donde apareció <em>${prev.oName}</em>.`;
+  } else if(actual.tipo==='loc' && prev.tipo==='sus'){
+    nota = `<em>${prev.sName}</em> dijo haber pasado por aquí, aunque su coartada cojea.`;
+  } else if(actual.tipo==='obj' && prev.tipo==='loc'){
+    nota = `Este tipo de evidencia suele verse por <em>${prev.lName}</em>.`;
+  } else { nota = `Varias pistas empiezan a encajar; quizá no sea casualidad.`; }
+  return `<div class="note">${nota}</div>`;
+}
+
+function pista(tipo){
+  const s=document.getElementById('qSus').value|0,
+        l=document.getElementById('qLoc').value|0,
+        o=document.getElementById('qObj').value|0;
+  let lead=""; let meta={tipo};
+  if(tipo==='sus'){ lead=narrativaSospechoso(s); meta.sName=SOSPECHOSOS[s]; meta.idx=s; }
+  if(tipo==='loc'){ lead=narrativaLocacion(l); meta.lName=LOCACIONES[l]; meta.idx=l; }
+  if(tipo==='obj'){ lead=narrativaObjeto(o); meta.oName=OBJETOS[o]; meta.idx=o; }
+
+  const conexion = conectarConAnteriores({...meta});
+  const div=document.createElement('div');
+  div.className='clue clue-'+tipo;
+  div.innerHTML=`<div class="lead">🕵️‍♂️ ${lead}</div>${conexion}`;
+  const cont=document.getElementById('pistas');
+  if(cont.firstElementChild && cont.firstElementChild.classList.contains('muted')) cont.innerHTML='';
+  cont.appendChild(div);
+
+  historialPistas.push(meta);
+  intentos--; document.getElementById('infoRestantes').textContent='Intentos restantes: '+intentos;
+  if(intentos<=0)mostrarAcusar();
+}
+
+function mostrarAcusar(){document.getElementById('acusarSection').style.display='block';window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});}
+
+function acusar(){
+  const c=document.getElementById('aSus').value|0,l=document.getElementById('aLoc').value|0,o=document.getElementById('aObj').value|0;
+  const res=document.getElementById('resultado');res.innerHTML='';
+  const acierto=c===secreto.cIdx&&l===secreto.lIdx&&o===secreto.oIdx;
+  const msg=acierto?
+  `✅ ¡Correcto! ${SOSPECHOSOS[c]} lo hizo en ${LOCACIONES[l]} con ${OBJETOS[o]}. El misterio ha sido resuelto.`:
+  `❌ Incorrecto. Era ${SOSPECHOSOS[secreto.cIdx]} en ${LOCACIONES[secreto.lIdx]} con ${OBJETOS[secreto.oIdx]}. ¡Intenta de nuevo!`;
+  res.innerHTML=msg;
+  document.getElementById('finalTxt').innerHTML=msg;
+}
+
+/* Init */
+fillSelect('qSus',SOSPECHOSOS);fillSelect('qLoc',LOCACIONES);fillSelect('qObj',OBJETOS);
+fillSelect('aSus',SOSPECHOSOS);fillSelect('aLoc',LOCACIONES);fillSelect('aObj',OBJETOS);
+function setPistaUI(k){const wrap=document.getElementById('pistaSelectors');wrap.querySelectorAll('[data-kind]').forEach(e=>e.classList.toggle('active',e.getAttribute('data-kind')===k));}
+setPistaUI(document.getElementById('qTipo').value);
+document.getElementById('qTipo').addEventListener('change',e=>setPistaUI(e.target.value));
+document.getElementById('btnPista').onclick=()=>{if(intentos>0){pista(document.getElementById('qTipo').value)}};
+document.getElementById('btnAcusar').onclick=acusar;
+document.getElementById('btnReiniciar').onclick=sortear;
+sortear();
+</script>
+</body>
+</html>
